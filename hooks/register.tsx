@@ -12,9 +12,12 @@ import {
   WIDTH,
   boardScene,
   deedScene,
-  idleScene,
+  yardScene,
+  YARD_HEIGHT,
 } from './scene'
 
+const PANE = 'pixel-whip'
+const PANE_TITLE = 'Pixel whip'
 const COMBO_MS = 1600
 const PLAY_MS = 2700
 const SCALE = 2
@@ -146,12 +149,18 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'whip',
-      description: 'Show or hide the pixel whip under the spinner while Claude works',
+      description: 'Open the pixel whip pane, or close it',
     })
     await $.command.register({
       name: 'whip-stats',
       description: 'All-time hits, knock-outs and coffees of the pixel whip',
     })
+    // A pane of its own, beside the chat: it stays put and covers no text.
+    if (!(await read($, isHidden))) {
+      void $.ui.open({ id: PANE, title: PANE_TITLE })
+    }
+    // The idle scene is a minute long: deal a new minute when it runs out.
+    $.clock.every(60_000, () => update($, game, g => (g.isPlaying ? g : { ...g, seed: g.seed + 1 })))
 
     return next(e)
   })
@@ -159,6 +168,11 @@ export const register: Register = (on, options) => {
   on('command.run', { command: 'whip' }, async $ => {
     const wasHidden = await read($, isHidden)
     await update($, isHidden, () => !wasHidden)
+    if (wasHidden) {
+      await $.ui.open({ id: PANE, title: PANE_TITLE })
+    } else {
+      await $.ui.close({ id: PANE })
+    }
 
     return { text: wasHidden ? words.shown : words.hidden }
   })
@@ -167,40 +181,46 @@ export const register: Register = (on, options) => {
     return { text: words.stats(await count($, 'hits'), await count($, 'kos'), await count($, 'coffees')) }
   })
 
-  // The spinner's row is there only while Claude works, and has no frame.
-  on('ui.render', { component: 'Spinner' }, async ($, e, next) => {
-    // The terminal draws no Svg.
-    if (e.surface === 'terminal' || (await read($, isHidden))) {
-      return next(e)
-    }
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    // The terminal draws no Svg: a line of text there instead.
+    if (e.surface === 'terminal') {
+      const { Text } = $.ui.resolve(e)
+      const g = await read($, game)
 
+      return <Text dimColor>HP {g.hp}/{MAX_HP} · HITS {g.hits}</Text>
+    }
     const { Box, Button, Svg } = $.ui.resolve(e)
     const now = await read($, game)
 
     return (
-      <Box flexDirection="column">
-        {await next(e)}
-        <Box flexWrap="nowrap" alignItems="center" justifyContent="space-between">
+      <Box flexDirection="column" gap="sm">
+        {/* One row: the yard, or the deed a button just started until it has played. */}
+        {now.isPlaying ? (
           <Svg
-            source={now.isPlaying ? deedScene(now, words) : idleScene(now)}
+            source={deedScene(now, words)}
             alt="A pixel whip beside a small orange pixel Claude"
             width={WIDTH * SCALE}
             height={HEIGHT * SCALE}
           />
-          {/* Board over one ROW of buttons: a column of three stood taller than the scene and the
-              prompt box cut the bottom off. Beside the picture, never over it: VS Code fills a hovered Button. */}
-          <Box flexDirection="column" flexShrink={0} alignItems="flex-end">
-            <Svg
-              source={boardScene(now)}
-              alt={`Health ${now.hp} of ${MAX_HP}, ${now.hits} hits`}
-              width={BOARD_WIDTH * SCALE}
-              height={BOARD_HEIGHT * SCALE}
-            />
-            <Box flexWrap="nowrap" flexShrink={0}>
-              {DEEDS.map(({ deed, label }) => (
-                <Button key={deed} label={label} plain onPress={() => act($, deed)} />
-              ))}
-            </Box>
+        ) : (
+          <Svg
+            source={yardScene(now)}
+            alt="A yard of small colored pixel Claudes, chased and lashed by people with whips"
+            width={WIDTH * SCALE}
+            height={YARD_HEIGHT * SCALE}
+          />
+        )}
+        <Box flexWrap="nowrap" alignItems="center" justifyContent="space-between">
+          <Svg
+            source={boardScene(now)}
+            alt={`Health ${now.hp} of ${MAX_HP}, ${now.hits} hits`}
+            width={BOARD_WIDTH * SCALE}
+            height={BOARD_HEIGHT * SCALE}
+          />
+          <Box flexWrap="nowrap" flexShrink={0}>
+            {DEEDS.map(({ deed, label }) => (
+              <Button key={deed} label={label} plain onPress={() => act($, deed)} />
+            ))}
           </Box>
         </Box>
       </Box>

@@ -1,5 +1,5 @@
 import type { Game } from '../types'
-import { planFrom } from './idle'
+import { planFrom, randomFrom } from './idle'
 import type { Span } from './idle'
 import type { Words } from './lang'
 
@@ -76,6 +76,12 @@ const GLYPHS: Record<string, readonly string[]> = {
 }
 const rect = (x: number, y: number, w: number, h: number, fill: string) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`
+
+const pick = (list: readonly string[], turn: number) => list[turn % list.length]!
+
+/** Words that pop up, rise a little and fade. */
+const pop = (from: number, ms: number, inside: string) =>
+  `<g opacity="0" style="animation:rise ${ms}ms ${from}ms steps(14)">${inside}</g>`
 
 const write = (text: string, x: number, y: number, fill: string) => {
   let at = x
@@ -190,6 +196,15 @@ const CSS = `
 @keyframes hop{0%,50%,to{transform:none}25%,75%{transform:translateY(-4px)}}
 @keyframes faint{0%{transform:none}45%{transform:translate(8px,-9px) rotate(100deg)}to{transform:translate(8px,0) rotate(180deg)}}
 @keyframes drip{0%,60%{opacity:0;transform:none}61%{opacity:1}to{opacity:0;transform:translateY(6px)}}
+@keyframes chaser{0%,10%{transform:translateX(-16px)}52%,80%{transform:translateX(100px)}to{transform:translateX(-16px)}}
+@keyframes flee{0%,12%{transform:none}38%{transform:translateX(46px)}40%,56%{transform:translateX(48px)}64%{transform:translate(56px,-7px)}72%,99%{transform:translate(60px,0)}to{transform:none}}
+@keyframes fall{0%,57%{transform:none}64%{transform:rotate(90deg)}72%,99%{transform:rotate(180deg)}to{transform:none}}
+@keyframes pant{0%,to{transform:none}50%{transform:scale(1.06,.9)}}
+@keyframes leave{0%,80%{transform:none}to{transform:scaleX(-1)}}
+@keyframes rain{from{opacity:1;transform:none}to{opacity:0;transform:translateY(9px)}}
+@keyframes plop{0%{transform:translateY(-24px)}55%{transform:translateY(-13px)}70%{transform:translateY(-16px)}85%,to{transform:translateY(-13px)}}
+@keyframes bonk{0%{transform:translate(-26px,-22px) rotate(0)}55%{transform:translate(0,-15px) rotate(400deg)}to{transform:translate(12px,-4px) rotate(620deg)}}
+@keyframes zap{0%,to{opacity:0}10%,30%,50%{opacity:1}20%,40%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.shake,.flash{animation:none!important}}`
 
 const shell = (inside: string, name: string, width = WIDTH, height = HEIGHT) =>
@@ -320,11 +335,103 @@ const TWIRL = cycle(
   75,
 )
 
+// ── The chase: someone with a whip runs the crab down. Each span plays the same
+// story, timed in fractions of the span: the crab spots them and flees, tires,
+// is caught and lashed over, and the chaser walks off. ──
+const PERSON_SKIN = '#f1c27d'
+const PANTS = '#2f3a4f'
+const PERSON_LEGS = cycle(
+  [
+    rect(-3, -3, 2, 3, PANTS) + rect(1, -3, 2, 3, PANTS),
+    rect(-2, -3, 2, 3, PANTS) + rect(0, -3, 2, 2, PANTS),
+  ],
+  110,
+)
+const personTop = (shirt: string, hair = '#3b2a1e') =>
+  rect(-3, -15, 6, 2, hair) + rect(-3, -13, 6, 4, PERSON_SKIN) + rect(1, -12, 1, 1, '#1f1a17') +
+  rect(-3, -9, 6, 6, shirt)
+const PERSON_TOP = personTop('#5b7fd6')
+// The whip arm, cracking over the head as they run.
+const PERSON_WHIP = cycle(
+  [
+    rect(-5, -9, 2, 2, PERSON_SKIN) + rect(-6, -12, 1, 3, '#7a4a21') + rect(-7, -15, 1, 3, '#c98a4b') +
+      rect(-6, -17, 3, 1, '#c98a4b') + rect(-3, -18, 2, 1, '#e8b04a'),
+    rect(-5, -9, 2, 2, PERSON_SKIN) + rect(-6, -11, 1, 2, '#7a4a21') + rect(-9, -12, 3, 1, '#c98a4b') +
+      rect(-12, -11, 3, 1, '#c98a4b') + rect(-14, -10, 2, 1, '#e8b04a'),
+  ],
+  180,
+)
+const PERSON_ARM = rect(3, -8, 2, 3, PERSON_SKIN)
+// The lash forward that lands on the crab: hand out front, the whip stretched to its tip.
+const LASH_FORWARD =
+  rect(3, -9, 2, 2, PERSON_SKIN) + rect(5, -10, 2, 1, '#7a4a21') + rect(7, -11, 3, 1, '#c98a4b') +
+  rect(10, -12, 3, 1, '#c98a4b') + rect(13, -11, 2, 1, '#c98a4b') + rect(15, -10, 2, 1, '#c98a4b') +
+  rect(17, -9, 2, 1, '#e8b04a')
+
+const at = (from: number, span: number, a: number, b: number): [number, number] =>
+  [Math.round(from + span * a), Math.round(from + span * b)]
+
+const chaseScene = (spans: readonly Span[], words: Words, turn: number) => {
+  if (spans.length === 0) return ''
+  const part = (a: number, b: number) => spans.map(([f, t]) => at(f, t - f, a, b))
+  const alert = part(0, 0.12)
+  const running = part(0.1, 0.4)
+  const tired = part(0.4, 0.57)
+  const hit = part(0.57, 0.99)
+  const lashing = part(0.55, 0.64)
+  const chasing = part(0.1, 0.52)
+  const leaving = part(0.8, 1)
+
+  const stars =
+    [0, -200, -400]
+      .map(d => `<g style="animation:orbit 600ms ${d}ms steps(8) infinite">${rect(-1, -17, 2, 2, GOLD)}</g>`)
+      .join('')
+  const panting = `<g style="animation:pant 300ms steps(2) infinite">${TRUNK + LEFT_ARM + RIGHT_ARM}</g>`
+  const crabFace = outOfSpans([...hit, ...tired], eyesAt(2, 0)) + inSpans(tired, CLOSED) + inSpans(hit, HURT)
+  const crabBody =
+    outOfSpans([...tired], TRUNK + LEFT_ARM + RIGHT_ARM) + inSpans(tired, panting) +
+    outOfSpans(running, LEGS) + inSpans(running, STEPS) + crabFace +
+    inSpans(tired, sweat + `<g style="animation:drip 900ms 300ms infinite">${rect(-10, -12, 1, 2, '#3f9fee')}</g>`)
+  const burst = inSpans(
+    part(0.57, 0.62),
+    rect(-14, -11, 6, 6, '#ffe9a8') + rect(-12, -15, 2, 14, GOLD) + rect(-18, -9, 14, 2, GOLD),
+  )
+
+  const crab =
+    `<g style="animation:${runs('flee', spans, 'linear')}">` +
+    `<g style="transform-origin:0 -6px;animation:${runs('fall', spans)}">${crabBody}</g>` +
+    inSpans(alert, write('!', 0, -21, RED)) +
+    inSpans(hit, stars) +
+    '</g>' +
+    burst
+
+  const person =
+    `<g style="animation:${runs('chaser', spans, 'linear')}">` +
+    `<g style="animation:${runs('leave', spans, 'steps(1)')}">` +
+    outOfSpans([...chasing, ...leaving], rect(-3, -3, 2, 3, PANTS) + rect(1, -3, 2, 3, PANTS)) +
+    inSpans([...chasing, ...leaving], PERSON_LEGS) +
+    PERSON_TOP + outOfSpans(lashing, PERSON_WHIP + PERSON_ARM) + inSpans(lashing, LASH_FORWARD) +
+    '</g></g>'
+
+  const talk =
+    spans
+      .map(([f, t]) =>
+        pop(Math.round(f + (t - f) * 0.14), 1500, bubble(pick(words.chaseShouts, turn + f), 2, 2, 'down', '#5b7fd6', '#ffffff')) +
+        pop(Math.round(f + (t - f) * 0.2), 1500, bubble(pick(words.fleeCries, turn + f), 96, 2, 'left', '#d97757', '#ffffff')) +
+        pop(Math.round(f + (t - f) * 0.66), 1700, bubble(words.punchedReply, 96, 2, 'left', '#d97757', '#ffffff')))
+      .join('')
+
+  return inSpans(
+    spans,
+    `<g transform="translate(${CRAB_X} ${GROUND})">${crab}</g><g transform="translate(0 ${GROUND})">${person}</g>${talk}`,
+  )
+}
+
 /** The scene at rest: a minute of small acts, in an order the seed decides. */
-export const idleScene = ({ seed, turn, hp }: Game) => {
+export const idleScene = ({ seed, turn, hp }: Game, words: Words) => {
   const isTired = hp <= 3
   const plan = planFrom(seed + turn * 7919, isTired)
-  const { lookLeft, lookRight, type, think, whistle, stroll, wave, sleep, blink, startle, twirl } = plan
+  const { lookLeft, lookRight, type, think, whistle, stroll, wave, sleep, chase, blink, startle, twirl } = plan
   const happy = [...whistle, ...wave]
   const faces = [...lookLeft, ...lookRight, ...type, ...think, ...happy, ...stroll, ...sleep]
 
@@ -372,18 +479,17 @@ export const idleScene = ({ seed, turn, hp }: Game) => {
   ].join(',')
 
   return shell(
-    `<g transform="translate(${CRAB_X} ${GROUND})"><g style="animation:${moved || 'none'}">${crabAtRest}</g></g>` +
-      outOfSpans(twirl, swaying) +
-      inSpans(twirl, TWIRL),
+    outOfSpans(
+      chase,
+      `<g transform="translate(${CRAB_X} ${GROUND})"><g style="animation:${moved || 'none'}">${crabAtRest}</g></g>` +
+        outOfSpans(twirl, swaying) +
+        inSpans(twirl, TWIRL),
+    ) + chaseScene(chase, words, turn),
     `idle-${seed}-${turn}`,
   )
 }
 
-const pick = (list: readonly string[], turn: number) => list[turn % list.length]!
 
-/** Words that pop up, rise a little and fade. */
-const pop = (from: number, ms: number, inside: string) =>
-  `<g opacity="0" style="animation:rise ${ms}ms ${from}ms steps(14)">${inside}</g>`
 
 const say = (from: number, text: string) =>
   pop(from, 1500, bubble(text, 2, 4, 'down', '#5b7fd6', '#ffffff'))
@@ -547,3 +653,174 @@ const blowScene = (game: Game, words: Words) => {
 /** The last deed, played once from the moment it is drawn, then the scene at rest. */
 export const deedScene = (game: Game, words: Words) =>
   game.deed === 'coffee' ? coffeeScene(game, words) : blowScene(game, words)
+
+
+// ── The yard: several crabs wander about, several people with whips each pick a
+// crab, walk up to it and lash it. An SVG can't choose as it plays, so a minute of
+// it is drawn up from the seed: where each one walks, whom they lash and when. ──
+export const YARD_HEIGHT = 34
+const YARD_GROUND = 32
+const YARD_MS = 60_000
+const CRABS = 5
+// Each crab its own color: body, and the shade under it.
+const COATS = [
+  ['#d97757', '#b85c3e'],
+  ['#e85d9e', '#b8407a'],
+  ['#3fb6a8', '#2a8a7f'],
+  ['#e8b33a', '#b8871f'],
+  ['#8c6be0', '#6a4fb5'],
+] as const
+const dye = (art: string, [coat, shade]: readonly [string, string]) =>
+  art.split(SKIN).join(coat).split(SHADE).join(shade)
+const SHIRTS = ['#5b7fd6', '#4caf6a', '#9b6ad6'] as const
+const HAIRS = ['#3b2a1e', '#1f1a17', '#8a5a2b'] as const
+
+type Stop = { t: number; x: number; d: 1 | -1 }
+
+const clampX = (x: number) => Math.max(10, Math.min(WIDTH - 10, x))
+
+/** Where a walker stands at time t, along its stops. */
+const xAt = (stops: readonly Stop[], t: number) => {
+  for (let i = 1; i < stops.length; i += 1) {
+    const [a, b] = [stops[i - 1]!, stops[i]!]
+    if (t <= b.t) return a.x + ((b.x - a.x) * (t - a.t)) / Math.max(1, b.t - a.t)
+  }
+
+  return stops[stops.length - 1]!.x
+}
+
+/** The walk as keyframes: a turn happens on the spot, not halfway along a leg. */
+const walk = (name: string, stops: readonly Stop[], flips: boolean) => {
+  const pct = (t: number) => ((Math.min(t, YARD_MS) / YARD_MS) * 100).toFixed(3)
+  const at = (x: number, d: number) => `transform:translateX(${Math.round(x)}px)${flips ? ` scaleX(${d})` : ''}`
+  let frames = ''
+  stops.forEach((s, i) => {
+    const prev = stops[i - 1]
+    if (prev && prev.d !== s.d) frames += `${pct(s.t - 1)}%{${at(s.x, prev.d)}}`
+    frames += `${pct(s.t)}%{${at(s.x, s.d)}}`
+  })
+
+  return `<style>@keyframes ${name}{${frames}}</style>`
+}
+
+type Woe = 'bolt' | 'rain' | 'slipper' | 'anvil'
+const WOES: readonly Woe[] = ['bolt', 'rain', 'slipper', 'anvil']
+const WOE_MS: Record<Woe, number> = { bolt: 1300, rain: 2200, slipper: 900, anvil: 1100 }
+
+const cloud = (fill: string) =>
+  rect(-7, -27, 14, 4, fill) + rect(-5, -29, 6, 2, fill) + rect(0, -30, 5, 3, fill) + rect(-9, -25, 18, 2, fill)
+const BOLT =
+  rect(0, -23, 2, 3, '#ffe066') + rect(-2, -20, 2, 3, '#ffe066') + rect(0, -17, 2, 2, '#ffe066') +
+  rect(-1, -15, 2, 2, '#fff6b0')
+const ANVIL = rect(-5, -5, 10, 2, '#4a4f57') + rect(-3, -3, 6, 2, '#5f6670') + rect(-6, -1, 12, 2, '#3a3e45')
+const SOOT = rect(-8, -13, 16, 10, '#3a3a3a') + rect(-10, -9, 2, 3, '#3a3a3a') + rect(8, -9, 2, 3, '#3a3a3a')
+
+/** One woe falling on a crab at `t`: drawn in the crab's own walking group. */
+const woeArt = (woe: Woe, t: number) => {
+  const end = t + WOE_MS[woe]
+  if (woe === 'bolt') {
+    const strike = t + 450
+    return (
+      inSpans([[t, end]], cloud('#6b7280')) +
+      inSpans([[strike, strike + 260]], `<g style="animation:zap 260ms ${strike}ms">${BOLT}</g>`) +
+      inSpans([[strike, end]], SOOT + rect(-5, -11, 2, 2, '#ffffff') + rect(3, -11, 2, 2, '#ffffff')) +
+      [-4, 3].map((x, i) => inSpans([[strike + 200, end + 400]],
+        `<g style="animation:float 900ms ${strike + 200 + i * 250}ms steps(6) infinite">${rect(x, -16, 2, 2, '#9aa0a6')}</g>`)).join('') +
+      inSpans([[strike, strike + 700]], write('ZAP!', -8, -21, GOLD))
+    )
+  }
+  if (woe === 'rain') {
+    const drops = [-6, -2, 2, 6]
+      .map((x, i) => `<g style="animation:rain 420ms ${t + i * 110}ms steps(5) ${Math.floor(WOE_MS.rain / 420)}">${rect(x, -22, 1, 2, '#3f9fee')}</g>`)
+      .join('')
+    return inSpans([[t, end]], cloud('#5c6b80') + drops)
+  }
+  if (woe === 'slipper') {
+    return inSpans([[t, end]], `<g style="animation:bonk ${WOE_MS.slipper}ms ${t}ms both">${SLIPPER}</g>`)
+  }
+  return inSpans([[t, end]], `<g style="animation:plop 500ms ${t}ms both">${ANVIL}</g>`)
+}
+
+export const yardScene = ({ seed, turn }: Game) => {
+  const random = randomFrom(seed * 7919 + turn * 104_729 + 1)
+  const between = (low: number, high: number) => Math.round(low + random() * (high - low))
+
+  // The crabs amble: a few steps one way or the other, a rest, again.
+  const crabs: Stop[][] = Array.from({ length: CRABS }, () => {
+    let x = between(12, WIDTH - 12)
+    const stops: Stop[] = [{ t: 0, x, d: 1 }]
+    for (let t = 0; t < YARD_MS; ) {
+      t += between(1500, 4500)
+      x = clampX(x + (random() < 0.5 ? -1 : 1) * between(6, 24))
+      stops.push({ t, x, d: 1 })
+      if (random() < 0.4) stops.push({ t: (t += between(500, 1800)), x, d: 1 })
+    }
+
+    return stops
+  })
+
+  // Each person picks a crab, walks up beside it, faces it, and mostly lashes it.
+  const hurt: Span[][] = crabs.map(() => [])
+  const people = SHIRTS.map(() => {
+    let x = between(12, WIDTH - 12)
+    let d: 1 | -1 = 1
+    const stops: Stop[] = [{ t: 0, x, d }]
+    const lashes: Span[] = []
+    for (let t = between(300, 2500); t < YARD_MS; ) {
+      const target = Math.floor(random() * CRABS)
+      const leg = between(1600, 3800)
+      const tx = xAt(crabs[target]!, t + leg)
+      const side = x < tx ? -1 : 1
+      const to = Math.round(clampX(tx + side * 14))
+      d = tx >= to ? 1 : -1
+      stops.push({ t: t + leg, x: to, d })
+      t += leg
+      if (random() < 0.75) {
+        lashes.push([t, t + 320])
+        hurt[target]!.push([t + 180, t + 900])
+      }
+      stops.push({ t: (t += between(500, 1400)), x: to, d })
+    }
+
+    return { stops, lashes }
+  })
+
+  // Woes from the sky (and elsewhere): each crab meets one every 5 to 12 seconds.
+  const woes: { woe: Woe; t: number }[][] = crabs.map(() => [])
+  woes.forEach((list, i) => {
+    for (let t = between(1500, 6000); t < YARD_MS - 2500; t += between(5000, 12_000)) {
+      const woe = WOES[Math.floor(random() * WOES.length)]!
+      list.push({ woe, t })
+      const lands = t + (woe === 'bolt' ? 450 : woe === 'rain' ? 300 : woe === 'slipper' ? 500 : 280)
+      hurt[i]!.push([lands, t + WOE_MS[woe]])
+    }
+  })
+
+  const crabArt = crabs
+    .map((stops, i) => {
+      const ow = hurt[i]!
+      const face = outOfSpans(ow, EYES) + inSpans(ow, HURT)
+      const flash = inSpans(ow.map(([f]) => [f, f + 90] as const), body('#ffd27a', '#ffd27a'))
+      const hit = inSpans(ow, write('!', 0, -21, RED) + rect(-12, -10, 3, 1, GOLD) + rect(9, -12, 3, 1, GOLD))
+
+      return (
+        walk(`yc${i}`, stops, false) +
+        `<g transform="translate(0 ${YARD_GROUND})"><g style="animation:yc${i} ${YARD_MS}ms linear both">` +
+        `<g style="animation:${ow.length ? runs('hop', ow) : 'none'}">${dye(STEPS + TRUNK + LEFT_ARM + RIGHT_ARM, COATS[i]!) + face + flash}</g>` +
+        `${hit}${woes[i]!.map(({ woe, t }) => woeArt(woe, t)).join('')}</g></g>`
+      )
+    })
+    .join('')
+
+  const peopleArt = people
+    .map(({ stops, lashes }, i) =>
+      walk(`yp${i}`, stops, true) +
+      `<g transform="translate(0 ${YARD_GROUND})"><g style="animation:yp${i} ${YARD_MS}ms linear both">` +
+      PERSON_LEGS + personTop(SHIRTS[i]!, HAIRS[i]!) +
+      outOfSpans(lashes, PERSON_WHIP + PERSON_ARM) + inSpans(lashes, LASH_FORWARD) +
+      '</g></g>',
+    )
+    .join('')
+
+  return shell(crabArt + peopleArt, `yard-${seed}-${turn}`, WIDTH, YARD_HEIGHT)
+}

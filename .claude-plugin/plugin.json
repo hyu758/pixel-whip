@@ -1,6 +1,6 @@
 {
   "name": "pixel-whip-custom",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Bản tuỳ biến của pixel-whip (gốc: hyu758/pixel-whip, MIT).",
   "types": "./types/index.d.ts",
   "license": "MIT",

@@ -17,6 +17,10 @@ export type Words = {
   koReply: string
   /** Claude's answers to a coffee. */
   thanks: readonly string[]
+  /** The chaser's shout, the crab's cry as it flees, and its words once lashed. */
+  chaseShouts: readonly string[]
+  fleeCries: readonly string[]
+  punchedReply: string
   /** What /whip answers. */
   shown: string
   hidden: string
@@ -50,6 +54,9 @@ const en: Words = {
   critReply: 'I surrender!!!',
   koReply: "I'm out cold…",
   thanks: ['Thanks, boss!', "You're the best!", 'Wide awake!'],
+  chaseShouts: ['Stop right there!', 'Get back here!', 'Where you going?'],
+  fleeCries: ['Help!!', 'Not the whip!', 'Run away!'],
+  punchedReply: 'Out of breath…',
   shown: 'Pixel whip is back.',
   hidden: 'Pixel whip hidden. /whip brings it back.',
   koToast: n => `K.O.! Claude knocked out ${n} time(s) so far.`,
@@ -90,6 +97,9 @@ const vi: Words = {
   critReply: 'Em xin hàng!!!',
   koReply: 'Em ngất đây…',
   thanks: ['Cảm ơn sếp!', 'Sếp là nhất!', 'Tỉnh cả người!', 'Có cafe code êm!'],
+  chaseShouts: ['Đứng lại đó!', 'Chạy đâu thoát!', 'Bug chưa fix kìa!'],
+  fleeCries: ['Cứu em với!!', 'Đừng quất em!', 'Chạy thôi!!'],
+  punchedReply: 'Hết hơi rồi…',
   shown: 'Roi đã trở lại.',
   hidden: 'Đã ẩn roi. Gõ /whip để hiện lại.',
   koToast: n => `K.O.! Claude đã gục ${n} lần rồi đấy.`,

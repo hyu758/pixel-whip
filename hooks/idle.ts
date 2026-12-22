@@ -13,13 +13,15 @@ const CRAB_ACTS = {
   stroll: 4400,
   wave: 1500,
   sleep: 4600,
+  // Someone with a whip runs the crab down; it flees, tires, and takes the lash.
+  chase: 7000,
 } as const
 type CrabAct = keyof typeof CRAB_ACTS
 
 const FRESH: readonly CrabAct[] = [
-  'lookLeft', 'lookRight', 'type', 'type', 'think', 'whistle', 'stroll', 'wave', 'sleep',
+  'lookLeft', 'lookRight', 'type', 'type', 'think', 'whistle', 'stroll', 'wave', 'sleep', 'chase', 'chase',
 ]
-const TIRED: readonly CrabAct[] = ['lookLeft', 'think', 'type', 'sleep', 'sleep']
+const TIRED: readonly CrabAct[] = ['lookLeft', 'think', 'type', 'sleep', 'sleep', 'chase']
 
 export type Plan = Record<CrabAct, Span[]> & {
   blink: Span[]
@@ -31,7 +33,7 @@ export type Plan = Record<CrabAct, Span[]> & {
 const LENGTH_MS = 60_000
 
 /** Numbers from 0 up to 1, the same run of them for the same seed. */
-const randomFrom = (seed: number) => {
+export const randomFrom = (seed: number) => {
   let state = seed >>> 0
 
   return () => {
@@ -49,7 +51,7 @@ export const planFrom = (seed: number, isTired: boolean): Plan => {
   const between = (low: number, high: number) => Math.round(low + random() * (high - low))
   const plan: Plan = {
     lookLeft: [], lookRight: [], type: [], think: [], whistle: [], stroll: [], wave: [],
-    sleep: [], blink: [], startle: [], twirl: [],
+    sleep: [], chase: [], blink: [], startle: [], twirl: [],
   }
 
   // Acts are dealt like cards, so that each comes up before any comes again.

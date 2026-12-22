@@ -2,15 +2,23 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import { planFrom } from '../hooks/idle'
 import { LANGUAGES, MAX_CHARS } from '../hooks/lang'
+import { yardScene } from '../hooks/scene'
 
 const SPINNER = {
   plugin: 'pixel-whip-custom',
-  component: 'Spinner',
-  requestId: 'main',
-  props: { word: 'Sauteing', message: null, suffix: '…', mode: 'thinking' },
+  component: 'Pane',
+  requestId: 'pixel-whip',
+  props: {
+    title: 'Pixel whip',
+    isFocused: false,
+    bodyColumns: 60,
+    placement: 'dock',
+    scroll: { offset: 0, bodyRows: 20 },
+    view: {},
+  },
 } as const
 
-test('a press lashes, and the spinner keeps its words', async ($, on) => {
+test('a press lashes, in the pane', async ($, on) => {
   const clock = mock.clock(on)
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
@@ -21,14 +29,13 @@ test('a press lashes, and the spinner keeps its words', async ($, on) => {
   const ui = await $.ui.mount({ ...SPINNER, surface: 'vscode' })
   const source = async () => (await ui.find({ type: 'Svg' }))?.props.source
 
-  expect(await ui.find({ type: 'Text', text: /engine/ })).toBeDefined()
-  expect(await source()).toContain('id="idle-')
+  expect(await source()).toContain('id="yard-')
   await ui.press({ key: 'whip' })
   expect(await source()).toContain('id="turn-1"')
   await ui.press({ key: 'whip' })
   expect(await source()).toContain('id="turn-2"')
   await clock.advance(3000)
-  expect(await source()).toContain('id="idle-')
+  expect(await source()).toContain('id="yard-')
   await ui.unmount()
 })
 
@@ -132,4 +139,16 @@ test('idle acts never overlap, and another seed gives another order', () => {
     expect(spans.every((one, i) => i === 0 || one[0] > spans[i - 1]![1])).toBe(true)
   }
   expect(new Set(plans.map(one => JSON.stringify(one))).size).toBe(50)
+})
+
+test('the yard has five colored crabs, three people with whips, and lashes every minute', async () => {
+  for (let seed = 0; seed < 20; seed += 1) {
+    const svg = yardScene({ turn: 0, seed, hits: 0, combo: 0, hp: 10, hpBefore: 10, deed: 'whip', at: 0, isPlaying: false })
+    for (const id of ['yc0', 'yc4', 'yp0', 'yp2']) expect(svg).toContain(`@keyframes ${id}{`)
+    expect(svg).toMatch(/animation:hop \d+ms \d+ms/)
+    // An Svg source past 131,072 characters is refused.
+    expect(svg.length).toBeLessThan(131_072)
+    // Bolts, rain, slippers and anvils fall on them too.
+    expect(svg).toMatch(/animation:(zap|rain|bonk|plop) \d+ms \d+ms/)
+  }
 })

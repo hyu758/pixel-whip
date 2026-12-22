@@ -12,7 +12,10 @@ Fork từ [hyu758/pixel-whip](https://github.com/hyu758/pixel-whip) (MIT), thêm
 - `/whip-stats`: tổng cú đánh, số lần K.O., số ly cà phê qua mọi phiên.
 - Thông báo mỗi lần Claude bị K.O.
 - Chế độ gắt: lượt làm việc quá 5 phút thì roi tự quất dày gấp đôi.
-- Ba nút xếp thành hàng ngang dưới thanh máu (cột dọc bị ô nhập tin nhắn che mất).
+- Hiện trong **panel riêng** (không đè lên chat), tự mở khi vào phiên; `/whip` để đóng/mở.
+- **Sân chơi**: 5 con Claude nhiều màu đi lang thang, 3 người cầm roi đi tìm con nào thì quất con đó.
+- Tai hoạ ngẫu nhiên: sét đánh (cháy đen, ZAP!), mây mưa, dép bay, đe rơi.
+- Bấm 💢 🩴 ☕ thì cảnh đánh hiện ngay trên dòng đó rồi quay về sân chơi.
 - Mặc định tiếng Việt.
 
 Cài bản này:

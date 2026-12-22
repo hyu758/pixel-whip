@@ -7,8 +7,9 @@
 ## This fork (hoangvunghi)
 
 Forked from [hyu758/pixel-whip](https://github.com/hyu758/pixel-whip) (MIT). Adds data-engineering lines, `/whip-stats`
-(all-time hits, K.O.s and coffees), a K.O. toast, a rage mode after 5 minutes, the buttons in one row so the prompt box
-no longer cuts them off, and Vietnamese by default. Install:
+(all-time hits, K.O.s and coffees), a K.O. toast, a rage mode after 5 minutes, and Vietnamese by default. It lives in a pane of its own (`/whip` opens
+or closes it): a yard of five colored Claudes wandering about while three people with whips pick one
+and lash it, with lightning, rain clouds, flying slippers and falling anvils on top. Install:
 
 ```
 claude plugin marketplace add hoangvunghi/pixel-whip
