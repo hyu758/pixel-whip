@@ -1,24 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
-import type { Deed, Game, Mood } from '../types'
+import type { Deed, Mood } from '../types'
 import { wordsOf } from './lang'
-import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CRIT_EVERY,
-  HEIGHT,
-  MAX_HP,
-  WIDTH,
-  boardScene,
-  deedScene,
-  idleScene,
-} from './scene'
+import type { Words } from './lang'
+import { START, after, goOn, rest } from './rules'
+import { BOARD_HEIGHT, BOARD_WIDTH, HEIGHT, MAX_HP, WIDTH, boardScene, deedScene, idleScene } from './scene'
 
-const COMBO_MS = 1600
 const PLAY_MS = 2700
 const SCALE = 2
-const COFFEE_HP = 4
 // While Claude works the whip also cracks by itself, this far apart.
 const AUTO_MIN_MS = 15_000
 const AUTO_MAX_MS = 30_000
@@ -45,41 +35,8 @@ const TOOL_MOODS: Readonly<Record<string, Mood>> = {
 // A mood stays at least this long, so that quick tools don't make it flicker.
 const MOOD_MS = 1800
 
-const START: Game = {
-  turn: 0,
-  seed: 1,
-  hits: 0,
-  combo: 0,
-  hp: MAX_HP,
-  hpBefore: MAX_HP,
-  deed: 'whip',
-  at: 0,
-  isPlaying: false,
-}
-const game = atom({ plugin: 'clout', key: 'game' } as const, START, { shape: 'game-2' })
-const mood = atom({ plugin: 'clout', key: 'mood' } as const, 'think', { shape: 'mood-1' })
+const game = atom({ plugin: 'clout', key: 'game' } as const, START, { shape: 'game-3' })
 const isHidden = atom({ plugin: 'clout', key: 'isHidden' } as const, false)
-
-const after = (g: Game, deed: Deed, at: number): Game => {
-  // A knocked-out crab is back on its feet, in full health, for the next deed.
-  const hpBefore = g.hp === 0 ? MAX_HP : g.hp
-  const next = { ...g, turn: g.turn + 1, hpBefore, deed, at, isPlaying: true }
-
-  if (deed === 'coffee') {
-    return { ...next, combo: 0, hp: Math.min(MAX_HP, hpBefore + COFFEE_HP) }
-  }
-
-  const combo = at - g.at < COMBO_MS ? g.combo + 1 : 1
-  const damage = (deed === 'slipper' ? 2 : 1) + (combo % CRIT_EVERY === 0 ? 2 : 0)
-
-  return { ...next, combo, hits: g.hits + 1, hp: Math.max(0, hpBefore - damage) }
-}
-
-const reseed = ($: EngineInterface) => {
-  const seed = Math.floor(Math.random() * 1_000_000)
-
-  return update($, game, g => ({ ...g, seed }))
-}
 
 // The mood on show, since when, and the change that is to come.
 let shown: Mood = 'think'
@@ -93,7 +50,8 @@ const show = async ($: EngineInterface, to: Mood) => {
   coming = undefined
   shown = to
   shownAt = await $.clock.now()
-  await update($, mood, () => to)
+  const now = shownAt
+  await update($, game, g => (g.mood === to ? g : g.isPlaying ? { ...g, mood: to } : { ...goOn(g, now), mood: to }))
 
   // The tool may have ended while its mood waited to be shown.
   if (to !== 'think' && running === 0) {
@@ -124,28 +82,26 @@ const settle = async ($: EngineInterface) => {
   coming = $.clock.after(Math.max(600, left), () => show($, 'think'))
 }
 
-const act = async ($: EngineInterface, deed: Deed) => {
+const act = async ($: EngineInterface, deed: Deed, words: Words) => {
   const at = await $.clock.now()
-  await update($, game, g => after(g, deed, at))
+  await update($, game, g => after(g, deed, at, words))
 
   // Back to the resting scene, so a later redraw does not replay the deed.
   $.clock.after(PLAY_MS, () =>
-    update($, game, g =>
-      g.at === at ? { ...g, isPlaying: false, hp: g.hp === 0 ? MAX_HP : g.hp } : g,
-    ),
+    update($, game, g => (g.isPlaying && g.since === at ? rest(g, at + PLAY_MS) : g)),
   )
 }
 
 let auto: Timer | undefined
 
-const scheduleAuto = ($: EngineInterface) => {
+const scheduleAuto = ($: EngineInterface, words: Words) => {
   auto?.cancel()
   const wait = AUTO_MIN_MS + Math.random() * (AUTO_MAX_MS - AUTO_MIN_MS)
   auto = $.clock.after(wait, async () => {
-    scheduleAuto($)
+    scheduleAuto($, words)
 
     if (!(await read($, isHidden))) {
-      await act($, 'whip')
+      await act($, 'whip', words)
     }
   })
 }
@@ -156,8 +112,9 @@ export const register: Register = (on, options) => {
   // A subagent's turns carry an agentId; the spinner follows the main one.
   on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
-      await reseed($)
-      scheduleAuto($)
+      const [now, seed] = [await $.clock.now(), Math.floor(Math.random() * 1_000_000)]
+      await update($, game, g => ({ ...(g.isPlaying ? g : goOn(g, now)), seed }))
+      scheduleAuto($, words)
       running = 0
       await show($, 'think')
     }
@@ -218,14 +175,13 @@ export const register: Register = (on, options) => {
 
     const { Box, Button, Svg } = $.ui.resolve(e)
     const now = await read($, game)
-    const at = await read($, mood)
 
     return (
       <Box flexDirection="column">
         {await next(e)}
         <Box flexWrap="nowrap" alignItems="center" justifyContent="space-between">
           <Svg
-            source={now.isPlaying ? deedScene(now, words) : idleScene(now, at)}
+            source={now.isPlaying ? deedScene(now) : idleScene(now)}
             alt="A pixel whip beside a small orange pixel Claude"
             width={WIDTH * SCALE}
             height={HEIGHT * SCALE}
@@ -240,7 +196,7 @@ export const register: Register = (on, options) => {
             {/* Beside the picture, never over it: VS Code fills a hovered Button. */}
             <Box flexDirection="column" flexShrink={0}>
               {DEEDS.map(({ deed, label }) => (
-                <Button key={deed} label={label} plain onPress={() => act($, deed)} />
+                <Button key={deed} label={label} plain onPress={() => act($, deed, words)} />
               ))}
             </Box>
           </Box>

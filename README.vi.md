@@ -16,7 +16,7 @@ Mod do người dùng tự làm, không thuộc Anthropic.
 | 🩴 | Ném dép, trừ 2 máu |
 | ☕ | Mời cà phê, hồi 4 máu |
 
-- Các đòn cách nhau dưới 1,6 giây được tính combo. Cứ 5 combo có một cú CRIT, trừ thêm 2 máu.
+- Các đòn cách nhau dưới 1,6 giây được tính combo. Cứ 5 combo có một cú CRIT, trừ thêm 2 máu. Cứ bấm dồn thoải mái: cú sau nối tiếp đúng chỗ roi và Claude đang dở ở cú trước.
 - Claude có 10 máu. Hết máu là K.O., vài giây sau tỉnh lại đầy máu.
 - Roi tự quất 15–30 giây một lần khi Claude đang làm.
 - Claude diễn đúng việc đang làm: hiện `...` khi nghĩ, soi kính lúp hoặc lật sách khi đọc file, gõ laptop khi sửa code, canh thanh tiến trình khi chạy lệnh. Lúc chỉ đang nghĩ, Claude còn đi dạo, huýt sáo hay ngủ gật.

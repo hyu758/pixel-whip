@@ -1,6 +1,6 @@
 {
   "name": "clout",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "A pixel-art toy shown while Claude works: crack a whip, throw a slipper or hand over a coffee.",
   "types": "./types/index.d.ts",
   "license": "MIT",

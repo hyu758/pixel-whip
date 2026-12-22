@@ -16,7 +16,7 @@ This is a fan-made mod, not affiliated with Anthropic.
 | 🩴 | Throws a slipper: 2 damage |
 | ☕ | Hands over a coffee: heals 4 |
 
-- Blows less than 1.6 seconds apart build a combo. Every fifth one is a CRIT, for 2 extra damage.
+- Blows less than 1.6 seconds apart build a combo. Every fifth one is a CRIT, for 2 extra damage. Mash away: each blow picks up from where the last one left the whip and Claude.
 - Claude has 10 health. At zero it is a K.O., and a few seconds later Claude is back at full health.
 - The whip also cracks by itself every 15 to 30 seconds while Claude works.
 - Claude acts out what it is really doing: `...` while thinking, a magnifying glass or a book while reading files, a laptop while editing, a progress bar while a command runs. When it is only thinking it may also stroll, whistle or doze off.

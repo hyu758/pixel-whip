@@ -1,7 +1,11 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { planFrom } from '../hooks/idle'
-import { LANGUAGES, MAX_CHARS } from '../hooks/lang'
+import { LANGUAGES, MAX_CHARS, wordsOf } from '../hooks/lang'
+import { stanceAt } from '../hooks/motion'
+import { START, after, goOn, rest } from '../hooks/rules'
+import { boardScene, deedScene, idleScene } from '../hooks/scene'
+import type { Deed, Game } from '../types'
 
 const SPINNER = {
   plugin: 'clout',
@@ -199,10 +203,50 @@ test('/clout hides the scene and brings it back', async ($, on) => {
   await ui.unmount()
 })
 
-test('a mood an earlier version stored is declined', async ($, on) => {
+test('each scene takes over from where the last one was, however quick the presses', () => {
+  const deeds: readonly Deed[] = ['whip', 'whip', 'slipper', 'whip', 'coffee', 'whip', 'whip', 'whip', 'slipper']
+  for (const gap of [40, 110, 200, 330, 700, 1500]) {
+    let g: Game = { ...START, since: 1_000_000, seed: gap }
+    let now = 1_000_000 + 3000
+    // Neither the crab nor any point of the whip is elsewhere the moment after a change.
+    const same = (next: Game) => {
+      const [a, b] = [stanceAt(g, now), stanceAt(next, now)]
+      expect(Math.hypot(a.body.x - b.body.x, a.body.y - b.body.y)).toBeLessThan(0.01)
+      expect(Math.max(...a.rope.map((v, i) => Math.abs(v - b.rope[i]!)))).toBeLessThan(0.02)
+      g = next
+    }
+    for (const deed of [...deeds, ...deeds]) {
+      same(after(g, deed, now, wordsOf('en')))
+      expect(stanceAt(g, now + 5000).body.y).toBeGreaterThan(-12)
+      now += gap
+    }
+    now = g.since + 2700
+    same(rest(g, now))
+    now += 4321
+    same({ ...goOn(g, now), mood: 'read' })
+  }
+})
+
+test('no picture is over what VS Code draws, and the board is a still one', () => {
+  let longest = 0
+  let g: Game = { ...START, since: 1_000_123 }
+  for (let i = 0; i < 40; i += 1) {
+    for (const mood of ['think', 'read', 'edit', 'run'] as const) {
+      longest = Math.max(longest, idleScene({ ...START, since: 1_000_123, mood, seed: i, hp: i % 11 }).length)
+    }
+    g = after(g, i % 9 === 8 ? 'coffee' : i % 2 ? 'slipper' : 'whip', g.since + 90 + (i % 7) * 60, wordsOf('vi'))
+    const picture = deedScene(g)
+    expect(/NaN|undefined|Infinity/.exec(picture)).toBeNull()
+    longest = Math.max(longest, picture.length)
+  }
+  expect(longest).toBeLessThan(131_072)
+  expect(boardScene(g)).not.toContain('animation')
+})
+
+test('a game an earlier version stored is declined', async ($, on) => {
   // What the code before an update wrote stays through the reload.
   on('state.get', (_, e, next) =>
-    e.key === 'mood' ? { value: { value: 'idle', version: 1 } } : next(e),
+    e.key === 'game' ? { value: { value: { turn: 3, hp: 4, isPlaying: true }, version: 1 } } : next(e),
   )
   const ui = await $.ui.mount({ ...SPINNER, surface: 'vscode' })
   expect(String((await ui.find({ type: 'Svg' }))?.props.source)).toContain('id="idle-think-')
