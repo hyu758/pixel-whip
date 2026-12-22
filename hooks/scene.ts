@@ -192,6 +192,7 @@ const CSS = `
 @keyframes drip{0%,60%{opacity:0;transform:none}61%{opacity:1}to{opacity:0;transform:translateY(6px)}}
 @keyframes scan{0%,to{transform:none}50%{transform:translateX(-13px)}}
 @keyframes glance{0%,to{transform:none}50%{transform:translateX(-4px)}}
+@keyframes read{0%{transform:translateX(-1px)}35%{transform:none}65%{transform:translateX(1px)}}
 @keyframes fill{from{transform:scaleX(0)}90%,to{transform:none}}
 @media (prefers-reduced-motion:reduce){.shake,.flash{animation:none!important}}`
 
@@ -327,13 +328,39 @@ const TWIRL = cycle(
 const GLASS =
   rect(1, 0, 4, 1, GRAY) + rect(1, 5, 4, 1, GRAY) + rect(0, 1, 1, 4, GRAY) + rect(5, 1, 1, 4, GRAY) +
   rect(1, 1, 4, 4, '#bfe3ff88') + rect(2, 2, 1, 1, '#ffffff') + rect(5, 5, 2, 2, '#7a4a21') + rect(7, 7, 2, 2, '#7a4a21')
-const PAGE =
-  rect(-8, -7, 16, 7, '#8f6b4a') + rect(-7, -7, 7, 6, '#f3efe4') + rect(0, -7, 7, 6, '#e6e0d1') +
-  [-6, -4].map(y => rect(-6, y, 5, 1, '#a9a294') + rect(1, y, 4, 1, '#a9a294')).join('')
-const TURNING = cycle(
-  ['', '', '', '', rect(3, -8, 4, 6, '#ffffff'), rect(0, -9, 2, 7, '#ffffff'), rect(-5, -8, 4, 6, '#ffffff')],
-  170,
-)
+// An open book held up in both hands, its spine in the middle.
+const BOOK =
+  rect(-9, -8, 18, 6, '#8a4b3a') +
+  rect(-8, -8, 8, 5, '#efe8d6') + rect(0, -8, 8, 5, '#f8f3e6') +
+  rect(-1, -8, 1, 5, '#d3c9b2') + rect(0, -8, 1, 5, '#e2d9c4') +
+  [-7, -5].map((y, i) => rect(-7, y, 5 - i, 1, '#a39a86') + rect(2, y, 5 - i, 1, '#a39a86')).join('') +
+  rect(-10, -6, 2, 3, SKIN) + rect(8, -6, 2, 3, SKIN)
+
+/** A page on its way over: how far it reaches from the spine, left of it below 0. */
+const leaf = (reach: number) => {
+  const width = Math.abs(reach)
+  const lift = Math.round((8 - width) / 2)
+
+  return Array.from({ length: width }, (_, i) => {
+    const x = reach > 0 ? i : -1 - i
+    const rise = Math.round((lift * (i + 1)) / width)
+    const isEdge = i === width - 1
+
+    return rect(x, -8 - rise, 1, 5 + Math.round(rise / 2), isEdge ? '#b5ab95' : reach > 0 ? '#ffffff' : '#e4dcc8')
+  }).join('')
+}
+const LEAVES = [7, 5, 3, 1, -1, -3, -5, -7].map(leaf)
+const LEAF_MS = 70
+
+/** When each page is turned: after a read of it, and never cut short. */
+const turnsIn = (spans: readonly Span[]) =>
+  spans.flatMap(([from, to]) => {
+    const turns: number[] = []
+    for (let at = from + 1100; at + LEAVES.length * LEAF_MS + 300 < to; at += 1900) turns.push(at)
+
+    return turns
+  })
+
 const PROGRESS =
   rect(12, -16, 17, 7, '#4b515b') + rect(13, -15, 15, 5, '#23272e') +
   `<g style="transform-origin:14px 0;animation:fill 2600ms steps(13) infinite">${rect(14, -14, 13, 3, '#4caf6a')}</g>`
@@ -352,16 +379,16 @@ export const idleScene = ({ seed, turn, hp }: Game, mood: Mood) => {
   const { lookLeft, lookRight, type, think, idea, search, page, watch } = plan
   const { whistle, stroll, wave, sleep, blink, startle, twirl } = plan
   const happy = [...whistle, ...wave, ...idea]
-  const reading = [...type, ...page]
   const faces = [
-    ...lookLeft, ...lookRight, ...reading, ...think, ...search, ...watch, ...happy, ...stroll, ...sleep,
+    ...lookLeft, ...lookRight, ...type, ...page, ...think, ...search, ...watch, ...happy, ...stroll, ...sleep,
   ]
 
   const face =
     outOfSpans(faces, outOfSpans(blink, EYES) + inSpans(blink, CLOSED)) +
     inSpans([...lookLeft, ...stroll], eyesAt(-2, 0)) +
     inSpans([...lookRight, ...watch], eyesAt(2, 0)) +
-    inSpans(reading, eyesAt(0, -1)) +
+    inSpans(type, eyesAt(0, -1)) +
+    inSpans(page, `<g style="animation:read 1000ms steps(1) infinite">${EYES}</g>`) +
     inSpans(think, eyesAt(1, -1)) +
     inSpans(search, `<g style="animation:glance 2100ms steps(4) infinite">${eyesAt(2, 0)}</g>`) +
     inSpans(happy, HAPPY) +
@@ -371,7 +398,6 @@ export const idleScene = ({ seed, turn, hp }: Game, mood: Mood) => {
     inSpans(think, DOTS) +
     inSpans(idea, BULB) +
     inSpans(search, `<g style="animation:scan 2100ms steps(13) infinite"><g transform="translate(5 -9)">${GLASS}</g></g>`) +
-    inSpans(page, PAGE + TURNING) +
     inSpans(watch, PROGRESS) +
     inSpans(whistle, floating(11, -16, 1300, 0, NOTE) + floating(-13, -14, 1300, -650, NOTE)) +
     inSpans(sleep, floating(9, -19, 1700, 0, letterZ) + floating(12, -15, 1700, -850, letterZ)) +
@@ -386,10 +412,14 @@ export const idleScene = ({ seed, turn, hp }: Game, mood: Mood) => {
     outOfSpans(stroll, LEGS) + inSpans(stroll, STEPS) +
     bobbing(
       TRUNK +
-        outOfSpans(type, LEFT_ARM) +
-        outOfSpans([...type, ...wave], RIGHT_ARM) +
+        outOfSpans([...type, ...page], LEFT_ARM) +
+        outOfSpans([...type, ...page, ...wave], RIGHT_ARM) +
         inSpans(wave, WAVING) +
         face +
+        inSpans(page, BOOK) +
+        LEAVES.map((one, i) =>
+          inSpans(turnsIn(page).map(at => [at + i * LEAF_MS, at + (i + 1) * LEAF_MS] as const), one),
+        ).join('') +
         // A long command makes for a nervous wait.
         (isTired ? sweat : mood === 'run' ? since(12_000, sweat) : ''),
     ) +

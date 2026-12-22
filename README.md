@@ -1,4 +1,4 @@
-# pixel-whip
+# hurry-crab
 
 [Tiếng Việt](README.vi.md)
 
@@ -18,7 +18,7 @@ A 2D pixel-art toy for Claude Code. While Claude works, a small scene appears un
 - Claude has 10 health. At zero it is a K.O., and a few seconds later Claude is back at full health.
 - The whip also cracks by itself every 15 to 30 seconds while Claude works.
 - Claude acts out what it is really doing: `...` while thinking, a magnifying glass or a book while reading files, a laptop while editing, a progress bar while a command runs. When it is only thinking it may also stroll, whistle or doze off.
-- `/whip` hides the scene or brings it back.
+- `/crab` hides the scene or brings it back.
 
 It is only a toy: it adds nothing to your conversation, reads and writes no files, and makes no network requests. To know what Claude is doing it notes which kind of tool is running, and never changes a tool call or a permission.
 
@@ -31,13 +31,22 @@ The Claude Code extension for VS Code, 2.1.299 or later. It was built and tried 
 In the Claude Code prompt box or a terminal session:
 
 ```
-/plugin install pixel-whip --marketplace hyu758/pixel-whip
+/plugin install hurry-crab --marketplace hyu758/hurry-crab
 ```
 
 From a shell:
 
 ```
-claude plugin install pixel-whip --marketplace hyu758/pixel-whip
+claude plugin install hurry-crab --marketplace hyu758/hurry-crab
+```
+
+### Coming from pixel-whip
+
+This mod was called pixel-whip before 1.2.0. Install hurry-crab as above, then remove the old one:
+
+```
+claude plugin uninstall pixel-whip@pixel-whip-mods
+claude plugin marketplace remove pixel-whip-mods
 ```
 
 ## Language
@@ -45,7 +54,7 @@ claude plugin install pixel-whip --marketplace hyu758/pixel-whip
 English by default, Vietnamese too. For Vietnamese, install from a shell with:
 
 ```
-claude plugin install pixel-whip --marketplace hyu758/pixel-whip --config language=vi
+claude plugin install hurry-crab --marketplace hyu758/hurry-crab --config language=vi
 ```
 
 ## Contributing

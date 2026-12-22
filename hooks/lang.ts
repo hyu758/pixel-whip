@@ -17,7 +17,7 @@ export type Words = {
   koReply: string
   /** Claude's answers to a coffee. */
   thanks: readonly string[]
-  /** What /whip answers. */
+  /** What /crab answers. */
   shown: string
   hidden: string
 }
@@ -47,8 +47,8 @@ const en: Words = {
   critReply: 'I surrender!!!',
   koReply: "I'm out cold…",
   thanks: ['Thanks, boss!', "You're the best!", 'Wide awake!'],
-  shown: 'Pixel whip is back.',
-  hidden: 'Pixel whip hidden. /whip brings it back.',
+  shown: 'The crab is back.',
+  hidden: 'The crab is hidden. /crab brings it back.',
 }
 
 const vi: Words = {
@@ -76,8 +76,8 @@ const vi: Words = {
   critReply: 'Em xin hàng!!!',
   koReply: 'Em ngất đây…',
   thanks: ['Cảm ơn sếp!', 'Sếp là nhất!', 'Tỉnh cả người!'],
-  shown: 'Roi đã trở lại.',
-  hidden: 'Đã ẩn roi. Gõ /whip để hiện lại.',
+  shown: 'Con cua đã trở lại.',
+  hidden: 'Đã ẩn con cua. Gõ /crab để hiện lại.',
 }
 
 export const LANGUAGES: Readonly<Record<string, Words>> = { en, vi }
