@@ -17,9 +17,10 @@
 - Các đòn cách nhau dưới 1,6 giây được tính combo. Cứ 5 combo có một cú CRIT, trừ thêm 2 máu.
 - Claude có 10 máu. Hết máu là K.O., vài giây sau tỉnh lại đầy máu.
 - Roi tự quất 15–30 giây một lần khi Claude đang làm.
+- Claude diễn đúng việc đang làm: hiện `...` khi nghĩ, soi kính lúp hoặc lật sách khi đọc file, gõ laptop khi sửa code, canh thanh tiến trình khi chạy lệnh. Lúc chỉ đang nghĩ, Claude còn đi dạo, huýt sáo hay ngủ gật.
 - Gõ `/whip` để ẩn hoặc hiện lại.
 
-Mod chỉ để giải trí: không thêm gì vào cuộc trò chuyện, không đọc hay ghi file, không gọi mạng.
+Mod chỉ để giải trí: không thêm gì vào cuộc trò chuyện, không đọc hay ghi file, không gọi mạng. Để biết Claude đang làm gì, mod ghi nhận loại tool đang chạy, và không bao giờ thay đổi lệnh hay quyền.
 
 ## Yêu cầu
 

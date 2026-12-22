@@ -1,4 +1,4 @@
-import type { Game } from '../types'
+import type { Game, Mood } from '../types'
 import { planFrom } from './idle'
 import type { Span } from './idle'
 import type { Words } from './lang'
@@ -190,6 +190,9 @@ const CSS = `
 @keyframes hop{0%,50%,to{transform:none}25%,75%{transform:translateY(-4px)}}
 @keyframes faint{0%{transform:none}45%{transform:translate(8px,-9px) rotate(100deg)}to{transform:translate(8px,0) rotate(180deg)}}
 @keyframes drip{0%,60%{opacity:0;transform:none}61%{opacity:1}to{opacity:0;transform:translateY(6px)}}
+@keyframes scan{0%,to{transform:none}50%{transform:translateX(-13px)}}
+@keyframes glance{0%,to{transform:none}50%{transform:translateX(-4px)}}
+@keyframes fill{from{transform:scaleX(0)}90%,to{transform:none}}
 @media (prefers-reduced-motion:reduce){.shake,.flash{animation:none!important}}`
 
 const shell = (inside: string, name: string, width = WIDTH, height = HEIGHT) =>
@@ -320,31 +323,58 @@ const TWIRL = cycle(
   75,
 )
 
-/** The scene at rest: a minute of small acts, in an order the seed decides. */
-export const idleScene = ({ seed, turn, hp }: Game) => {
+// A glass to read with, a page to turn, a bar to watch, a bulb for an idea.
+const GLASS =
+  rect(1, 0, 4, 1, GRAY) + rect(1, 5, 4, 1, GRAY) + rect(0, 1, 1, 4, GRAY) + rect(5, 1, 1, 4, GRAY) +
+  rect(1, 1, 4, 4, '#bfe3ff88') + rect(2, 2, 1, 1, '#ffffff') + rect(5, 5, 2, 2, '#7a4a21') + rect(7, 7, 2, 2, '#7a4a21')
+const PAGE =
+  rect(-8, -7, 16, 7, '#8f6b4a') + rect(-7, -7, 7, 6, '#f3efe4') + rect(0, -7, 7, 6, '#e6e0d1') +
+  [-6, -4].map(y => rect(-6, y, 5, 1, '#a9a294') + rect(1, y, 4, 1, '#a9a294')).join('')
+const TURNING = cycle(
+  ['', '', '', '', rect(3, -8, 4, 6, '#ffffff'), rect(0, -9, 2, 7, '#ffffff'), rect(-5, -8, 4, 6, '#ffffff')],
+  170,
+)
+const PROGRESS =
+  rect(12, -16, 17, 7, '#4b515b') + rect(13, -15, 15, 5, '#23272e') +
+  `<g style="transform-origin:14px 0;animation:fill 2600ms steps(13) infinite">${rect(14, -14, 13, 3, '#4caf6a')}</g>`
+const BULB = rect(-2, -21, 4, 3, '#ffd84d') + rect(-1, -18, 2, 1, '#ffd84d') + rect(-1, -17, 2, 1, GRAY) +
+  rect(-5, -20, 2, 1, GOLD) + rect(3, -20, 2, 1, GOLD)
+const DOTS = cycle(
+  [1, 2, 3].map(n => Array.from({ length: n }, (_, i) => rect(-4 + i * 3, -17, 2, 2, GRAY)).join('')),
+  380,
+)
+const letterZ = write('Z', 0, 0, GRAY)
+
+/** The scene between deeds: the crab acts out its mood, in an order the seed decides. */
+export const idleScene = ({ seed, turn, hp }: Game, mood: Mood) => {
   const isTired = hp <= 3
-  const plan = planFrom(seed + turn * 7919, isTired)
-  const { lookLeft, lookRight, type, think, whistle, stroll, wave, sleep, blink, startle, twirl } = plan
-  const happy = [...whistle, ...wave]
-  const faces = [...lookLeft, ...lookRight, ...type, ...think, ...happy, ...stroll, ...sleep]
+  const plan = planFrom(seed + turn * 7919, mood, isTired)
+  const { lookLeft, lookRight, type, think, idea, search, page, watch } = plan
+  const { whistle, stroll, wave, sleep, blink, startle, twirl } = plan
+  const happy = [...whistle, ...wave, ...idea]
+  const reading = [...type, ...page]
+  const faces = [
+    ...lookLeft, ...lookRight, ...reading, ...think, ...search, ...watch, ...happy, ...stroll, ...sleep,
+  ]
 
   const face =
     outOfSpans(faces, outOfSpans(blink, EYES) + inSpans(blink, CLOSED)) +
     inSpans([...lookLeft, ...stroll], eyesAt(-2, 0)) +
-    inSpans(lookRight, eyesAt(2, 0)) +
-    inSpans(type, eyesAt(0, -1)) +
+    inSpans([...lookRight, ...watch], eyesAt(2, 0)) +
+    inSpans(reading, eyesAt(0, -1)) +
     inSpans(think, eyesAt(1, -1)) +
+    inSpans(search, `<g style="animation:glance 2100ms steps(4) infinite">${eyesAt(2, 0)}</g>`) +
     inSpans(happy, HAPPY) +
     inSpans(sleep, CLOSED)
 
-  const dots = cycle(
-    [1, 2, 3].map(n => Array.from({ length: n }, (_, i) => rect(-4 + i * 3, -17, 2, 2, GRAY)).join('')),
-    380,
-  )
   const beside =
-    inSpans(think, dots) +
+    inSpans(think, DOTS) +
+    inSpans(idea, BULB) +
+    inSpans(search, `<g style="animation:scan 2100ms steps(13) infinite"><g transform="translate(5 -9)">${GLASS}</g></g>`) +
+    inSpans(page, PAGE + TURNING) +
+    inSpans(watch, PROGRESS) +
     inSpans(whistle, floating(11, -16, 1300, 0, NOTE) + floating(-13, -14, 1300, -650, NOTE)) +
-    inSpans(sleep, floating(9, -19, 1700, 0, write('Z', 0, 0, GRAY)) + floating(12, -15, 1700, -850, write('Z', 0, 0, GRAY))) +
+    inSpans(sleep, floating(9, -19, 1700, 0, letterZ) + floating(12, -15, 1700, -850, letterZ)) +
     inSpans(startle, write('!', 0, -21, RED)) +
     inSpans(
       type,
@@ -352,7 +382,7 @@ export const idleScene = ({ seed, turn, hp }: Game) => {
         [-6, -1, 4].map((x, i) => floating(x, -15, 900, -300 * i, rect(0, 0, 2, 1, '#4caf6a'))).join(''),
     )
 
-  const crabAtRest =
+  const crabActing =
     outOfSpans(stroll, LEGS) + inSpans(stroll, STEPS) +
     bobbing(
       TRUNK +
@@ -360,7 +390,8 @@ export const idleScene = ({ seed, turn, hp }: Game) => {
         outOfSpans([...type, ...wave], RIGHT_ARM) +
         inSpans(wave, WAVING) +
         face +
-        (isTired ? sweat : ''),
+        // A long command makes for a nervous wait.
+        (isTired ? sweat : mood === 'run' ? since(12_000, sweat) : ''),
     ) +
     beside
 
@@ -372,10 +403,10 @@ export const idleScene = ({ seed, turn, hp }: Game) => {
   ].join(',')
 
   return shell(
-    `<g transform="translate(${CRAB_X} ${GROUND})"><g style="animation:${moved || 'none'}">${crabAtRest}</g></g>` +
+    `<g transform="translate(${CRAB_X} ${GROUND})"><g style="animation:${moved || 'none'}">${crabActing}</g></g>` +
       outOfSpans(twirl, swaying) +
       inSpans(twirl, TWIRL),
-    `idle-${seed}-${turn}`,
+    `idle-${mood}-${seed}-${turn}`,
   )
 }
 

@@ -17,9 +17,10 @@ A 2D pixel-art toy for Claude Code. While Claude works, a small scene appears un
 - Blows less than 1.6 seconds apart build a combo. Every fifth one is a CRIT, for 2 extra damage.
 - Claude has 10 health. At zero it is a K.O., and a few seconds later Claude is back at full health.
 - The whip also cracks by itself every 15 to 30 seconds while Claude works.
+- Claude acts out what it is really doing: `...` while thinking, a magnifying glass or a book while reading files, a laptop while editing, a progress bar while a command runs. When it is only thinking it may also stroll, whistle or doze off.
 - `/whip` hides the scene or brings it back.
 
-It is only a toy: it adds nothing to your conversation, reads and writes no files, and makes no network requests.
+It is only a toy: it adds nothing to your conversation, reads and writes no files, and makes no network requests. To know what Claude is doing it notes which kind of tool is running, and never changes a tool call or a permission.
 
 ## Requirements
 
