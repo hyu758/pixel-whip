@@ -26,6 +26,6 @@ export type Game = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'hurry-crab': { game: Shaped<Game>; mood: Shaped<Mood>; isHidden: boolean }
+    'clout': { game: Shaped<Game>; mood: Shaped<Mood>; isHidden: boolean }
   }
 }

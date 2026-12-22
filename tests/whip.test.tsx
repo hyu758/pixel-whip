@@ -4,7 +4,7 @@ import { planFrom } from '../hooks/idle'
 import { LANGUAGES, MAX_CHARS } from '../hooks/lang'
 
 const SPINNER = {
-  plugin: 'hurry-crab',
+  plugin: 'clout',
   component: 'Spinner',
   requestId: 'main',
   props: { word: 'Sauteing', message: null, suffix: '…', mode: 'thinking' },
@@ -176,14 +176,14 @@ test('the crab acts out what Claude is at, however quick the tool', async ($, on
   await ui.unmount()
 })
 
-const CRAB = {
-  command: 'crab',
+const CLOUT = {
+  command: 'clout',
   args: '',
   origin: { kind: 'sdk' },
   presentation: { isFullscreen: false, columns: 80 },
 } as const
 
-test('/crab hides the scene and brings it back', async ($, on) => {
+test('/clout hides the scene and brings it back', async ($, on) => {
   mock.clock(on)
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
@@ -192,9 +192,9 @@ test('/crab hides the scene and brings it back', async ($, on) => {
   })
   const ui = await $.ui.mount({ ...SPINNER, surface: 'vscode' })
   expect(await ui.find({ type: 'Svg' })).toBeDefined()
-  await $.command.run(CRAB)
+  await $.command.run(CLOUT)
   expect(await ui.find({ type: 'Svg' })).toBeUndefined()
-  await $.command.run(CRAB)
+  await $.command.run(CLOUT)
   expect(await ui.find({ type: 'Svg' })).toBeDefined()
   await ui.unmount()
 })

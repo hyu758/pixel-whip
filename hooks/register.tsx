@@ -56,9 +56,9 @@ const START: Game = {
   at: 0,
   isPlaying: false,
 }
-const game = atom({ plugin: 'hurry-crab', key: 'game' } as const, START, { shape: 'game-2' })
-const mood = atom({ plugin: 'hurry-crab', key: 'mood' } as const, 'think', { shape: 'mood-1' })
-const isHidden = atom({ plugin: 'hurry-crab', key: 'isHidden' } as const, false)
+const game = atom({ plugin: 'clout', key: 'game' } as const, START, { shape: 'game-2' })
+const mood = atom({ plugin: 'clout', key: 'mood' } as const, 'think', { shape: 'mood-1' })
+const isHidden = atom({ plugin: 'clout', key: 'isHidden' } as const, false)
 
 const after = (g: Game, deed: Deed, at: number): Game => {
   // A knocked-out crab is back on its feet, in full health, for the next deed.
@@ -195,14 +195,14 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
-      name: 'crab',
+      name: 'clout',
       description: 'Show or hide the pixel crab under the spinner while Claude works',
     })
 
     return next(e)
   })
 
-  on('command.run', { command: 'crab' }, async $ => {
+  on('command.run', { command: 'clout' }, async $ => {
     const wasHidden = await read($, isHidden)
     await update($, isHidden, () => !wasHidden)
 
