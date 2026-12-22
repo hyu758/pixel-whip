@@ -20,6 +20,9 @@ export type Words = {
   /** What /whip answers. */
   shown: string
   hidden: string
+  /** Toast at a knock-out, given the lifetime count; what /whip-stats answers. */
+  koToast: (n: number) => string
+  stats: (hits: number, kos: number, coffees: number) => string
 }
 
 const en: Words = {
@@ -49,6 +52,8 @@ const en: Words = {
   thanks: ['Thanks, boss!', "You're the best!", 'Wide awake!'],
   shown: 'Pixel whip is back.',
   hidden: 'Pixel whip hidden. /whip brings it back.',
+  koToast: n => `K.O.! Claude knocked out ${n} time(s) so far.`,
+  stats: (h, k, c) => `All-time: ${h} hits, ${k} K.O., ${c} coffees.`,
 }
 
 const vi: Words = {
@@ -61,6 +66,11 @@ const vi: Words = {
     'Nghĩ gì lâu thế?',
     'Sắp xong chưa?',
     'Tăng tốc coi!',
+    'Query chậm thế!',
+    'Số lệch kìa!',
+    'OOM nữa à?',
+    'Đối soát chưa?',
+    'Deploy đi chứ!',
   ],
   slipperShouts: ['Ăn dép nè!', 'Dép bay đây!', 'Né đi con!'],
   coffeeShouts: ['Uống đi nè!', 'Nghỉ tí đi!', 'Thưởng nè!'],
@@ -72,12 +82,18 @@ const vi: Words = {
     'Đau quá sếp ơi!',
     'Huhu, lẹ liền!',
     'Dạ dạ, xong ngay!',
+    'Đang join 755tr…',
+    'Trino đang chạy!',
+    'Để em verify đã!',
+    'Khớp số rồi ạ!',
   ],
   critReply: 'Em xin hàng!!!',
   koReply: 'Em ngất đây…',
-  thanks: ['Cảm ơn sếp!', 'Sếp là nhất!', 'Tỉnh cả người!'],
+  thanks: ['Cảm ơn sếp!', 'Sếp là nhất!', 'Tỉnh cả người!', 'Có cafe code êm!'],
   shown: 'Roi đã trở lại.',
   hidden: 'Đã ẩn roi. Gõ /whip để hiện lại.',
+  koToast: n => `K.O.! Claude đã gục ${n} lần rồi đấy.`,
+  stats: (h, k, c) => `Tổng từ trước tới nay: ${h} cú đánh, ${k} lần K.O., ${c} ly cà phê.`,
 }
 
 export const LANGUAGES: Readonly<Record<string, Words>> = { en, vi }

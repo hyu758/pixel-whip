@@ -4,7 +4,7 @@ import { planFrom } from '../hooks/idle'
 import { LANGUAGES, MAX_CHARS } from '../hooks/lang'
 
 const SPINNER = {
-  plugin: 'pixel-whip',
+  plugin: 'pixel-whip-custom',
   component: 'Spinner',
   requestId: 'main',
   props: { word: 'Sauteing', message: null, suffix: '…', mode: 'thinking' },

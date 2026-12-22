@@ -1,11 +1,13 @@
 {
-  "name": "pixel-whip-mods",
-  "owner": { "name": "hyu758" },
+  "name": "pixel-whip-custom-mods",
+  "owner": {
+    "name": "hoangvunghi"
+  },
   "plugins": [
     {
-      "name": "pixel-whip",
+      "name": "pixel-whip-custom",
       "source": "./",
-      "description": "A pixel-art toy shown while Claude works: crack a whip, throw a slipper or hand over a coffee."
+      "description": "Bản tuỳ biến của pixel-whip: thoại dân data, thống kê /whip-stats, toast K.O., chế độ gắt."
     }
   ]
 }

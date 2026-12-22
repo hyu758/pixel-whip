@@ -4,6 +4,17 @@
 
 ![A pixel Claude types on a laptop, takes a whip combo and a critical hit, gets a coffee, then is knocked out by slippers](docs/demo.gif)
 
+## This fork (hoangvunghi)
+
+Forked from [hyu758/pixel-whip](https://github.com/hyu758/pixel-whip) (MIT). Adds data-engineering lines, `/whip-stats`
+(all-time hits, K.O.s and coffees), a K.O. toast, a rage mode after 5 minutes, the buttons in one row so the prompt box
+no longer cuts them off, and Vietnamese by default. Install:
+
+```
+claude plugin marketplace add hoangvunghi/pixel-whip
+claude plugin install pixel-whip-custom@pixel-whip-custom-mods
+```
+
 A 2D pixel-art toy for Claude Code. While Claude works, a small scene appears under the "thinking…" line, so you can hurry Claude along as you wait.
 
 ## How to play
