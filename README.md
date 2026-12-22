@@ -2,6 +2,8 @@
 
 [Tiếng Việt](README.vi.md)
 
+![A pixel Claude types on a laptop, takes a whip combo and a critical hit, gets a coffee, then is knocked out by slippers](docs/demo.gif)
+
 A 2D pixel-art toy for Claude Code. While Claude works, a small scene appears under the "thinking…" line, so you can hurry Claude along as you wait.
 
 ## How to play

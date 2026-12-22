@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+![Claude pixel gõ laptop, ăn combo roi và một cú CRIT, được mời cà phê, rồi K.O. vì dép](docs/demo.vi.gif)
+
 Đồ chơi pixel 2D cho Claude Code. Khi Claude làm việc, một cảnh nhỏ hiện dưới dòng "đang nghĩ…" để bạn giục Claude trong lúc chờ.
 
 ## Cách chơi
