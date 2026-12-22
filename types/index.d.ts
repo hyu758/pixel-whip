@@ -1,6 +1,10 @@
 /** What the person does to the crab: lash it, throw a slipper, or hand it a coffee. */
 export type Deed = 'whip' | 'slipper' | 'coffee'
 
+/** What Claude is at, for the crab to act out: thinking, or running a tool that
+ * reads files, edits them or runs a command. */
+export type Mood = 'think' | 'read' | 'edit' | 'run'
+
 export type Game = {
   /** Deeds so far this session: tells one playing of a scene from the next. */
   turn: number
@@ -22,6 +26,6 @@ export type Game = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'pixel-whip-custom': { game: Shaped<Game>; isHidden: boolean }
+    'pixel-whip-custom': { game: Shaped<Game>; mood: Shaped<Mood>; isHidden: boolean }
   }
 }
