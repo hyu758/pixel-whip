@@ -1,0 +1,11 @@
+{
+  "name": "pixel-whip-mods",
+  "owner": { "name": "hyu758" },
+  "plugins": [
+    {
+      "name": "pixel-whip",
+      "source": "./",
+      "description": "A pixel-art toy shown while Claude works: crack a whip, throw a slipper or hand over a coffee."
+    }
+  ]
+}

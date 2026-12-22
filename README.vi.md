@@ -1,0 +1,40 @@
+# pixel-whip
+
+[English](README.md)
+
+Đồ chơi pixel 2D cho Claude Code. Khi Claude làm việc, một cảnh nhỏ hiện dưới dòng "đang nghĩ…" để bạn giục Claude trong lúc chờ.
+
+## Cách chơi
+
+| Nút | Tác dụng |
+| --- | --- |
+| 💢 | Quất roi, trừ 1 máu |
+| 🩴 | Ném dép, trừ 2 máu |
+| ☕ | Mời cà phê, hồi 4 máu |
+
+- Các đòn cách nhau dưới 1,6 giây được tính combo. Cứ 5 combo có một cú CRIT, trừ thêm 2 máu.
+- Claude có 10 máu. Hết máu là K.O., vài giây sau tỉnh lại đầy máu.
+- Roi tự quất 15–30 giây một lần khi Claude đang làm.
+- Gõ `/whip` để ẩn hoặc hiện lại.
+
+Mod chỉ để giải trí: không thêm gì vào cuộc trò chuyện, không đọc hay ghi file, không gọi mạng.
+
+## Yêu cầu
+
+Extension Claude Code cho VS Code từ bản 2.1.299. Mod được làm và thử với bản 2.1.354 trên Windows. Terminal không vẽ được cảnh này nên ở đó mod không hiện gì.
+
+## Cài đặt bản tiếng Việt
+
+Chạy trong terminal:
+
+```
+claude plugin install pixel-whip --marketplace hyu758/pixel-whip --config language=vi
+```
+
+## Đóng góp
+
+Cách chạy thử, kiểm tra và thêm ngôn ngữ nằm ở mục [Contributing](README.md#contributing).
+
+## Giấy phép
+
+[MIT](LICENSE)
