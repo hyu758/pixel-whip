@@ -22,6 +22,6 @@ export type Game = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'pixel-whip': { game: Shaped<Game>; isHidden: boolean }
+    'pixel-whip-custom': { game: Shaped<Game>; isHidden: boolean }
   }
 }

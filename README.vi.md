@@ -4,6 +4,24 @@
 
 ![Claude pixel gõ laptop, ăn combo roi và một cú CRIT, được mời cà phê, rồi K.O. vì dép](docs/demo.vi.gif)
 
+## Bản tuỳ biến (fork của hoangvunghi)
+
+Fork từ [hyu758/pixel-whip](https://github.com/hyu758/pixel-whip) (MIT), thêm:
+
+- Thoại dân data: "Query chậm thế!", "OOM nữa à?", "Đang join 755tr…", "Khớp số rồi ạ!"…
+- `/whip-stats`: tổng cú đánh, số lần K.O., số ly cà phê qua mọi phiên.
+- Thông báo mỗi lần Claude bị K.O.
+- Chế độ gắt: lượt làm việc quá 5 phút thì roi tự quất dày gấp đôi.
+- Ba nút xếp thành hàng ngang dưới thanh máu (cột dọc bị ô nhập tin nhắn che mất).
+- Mặc định tiếng Việt.
+
+Cài bản này:
+
+```
+claude plugin marketplace add hoangvunghi/pixel-whip
+claude plugin install pixel-whip-custom@pixel-whip-custom-mods
+```
+
 Đồ chơi pixel 2D cho Claude Code. Khi Claude làm việc, một cảnh nhỏ hiện dưới dòng "đang nghĩ…" để bạn giục Claude trong lúc chờ.
 
 ## Cách chơi

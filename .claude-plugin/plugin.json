@@ -1,7 +1,7 @@
 {
-  "name": "pixel-whip",
-  "version": "1.0.0",
-  "description": "A pixel-art toy shown while Claude works: crack a whip, throw a slipper or hand over a coffee.",
+  "name": "pixel-whip-custom",
+  "version": "0.1.0",
+  "description": "Bản tuỳ biến của pixel-whip (gốc: hyu758/pixel-whip, MIT).",
   "types": "./types/index.d.ts",
   "license": "MIT",
   "userConfig": {
@@ -9,7 +9,7 @@
       "type": "string",
       "title": "Language",
       "description": "The language of the speech bubbles",
-      "default": "en",
+      "default": "vi",
       "options": [
         "en",
         "vi"
